@@ -1,0 +1,227 @@
+# Cross-Session Chat
+
+Cross-session chat lets your agent sessions talk to each other, in
+opencode, Claude Code, and Cursor. If one
+session is QAing a release and another is planning a feature, the second can
+ask the first "is the release green yet?" instead of you relaying messages
+between tabs all afternoon.
+
+## What it does
+
+opencode sessions join the directory automatically, the moment their
+first user message arrives (before the assistant responds), and a session
+resumed with `opencode -c` or `opencode -s <id>` is back in the directory
+at harness start with its old name. Names are assigned by thatch, never chosen: a name drawn from a
+built-in pool plus a counter (`al-go-rithm-00001`). The counter only ever
+increments, so a name is
+minted exactly once per machine - pruning an old session never reissues its
+name to someone else, and the same name always refers to the same session.
+The live title rides along as the session's topic (refreshed as the
+auto-titler converges), so the roster reads as a who-is-working-on-what
+board without anyone filling in forms. A session can also join or rejoin
+explicitly with `thatch_chat_register` (no arguments) - useful after
+`chat_unregister`, or just to check your assigned name. Once registered:
+
+- `thatch_chat_list` shows every registered session on the machine, grouped
+  into Active and Stale sections: active sessions can be woken; stale ones
+  have missed two heartbeats, about a minute (the opencode process hosting
+  them has probably stopped). Each row carries how long ago the session last
+  checked in, its project, whether it runs in the project root or a linked
+  git worktree, its topic, and your unread count
+- `thatch_chat_send` delivers a message to another registered session, by
+  name or session id, and states the recipient's liveness at send time
+- `thatch_chat_read` drains the session's inbox
+- `thatch_chat_broadcast` delivers one message to every other live
+  registered session at once
+- `thatch_chat_unregister` leaves the directory
+
+When mail arrives for an idle session, thatch wakes it with a notification -
+the agent gets a model turn even with nobody at the keyboard, reads its
+inbox, and decides what to do. The notification names the senders and the
+count only; the agent reads the actual messages itself.
+
+Broadcasts are for announcements and open questions ("which of you is
+working on the payments code?", "main just moved, rebase if you are based
+on it"). Every live session gets the message and spends a model turn on it,
+so broadcast sparingly - for anything with a known audience, `chat_send` is
+the polite tool. Stale sessions are skipped and reported: a dead session
+never reads a broadcast.
+
+## Watching the conversation
+
+Chat activity is visible in each session's transcript: registering,
+sending, reading, and broadcasting echo back as `[chat]` bubbles, so you
+can watch the exchange happen in either tab without leaning over the
+agent's shoulder. Failed sends stay silent, and routine directory lookups
+stay on the muted tool line. You can also watch from the terminal:
+`thatch chat list` and `thatch chat tail` are covered in
+[cli.md](Guide%3A-Cli). (Every other plugin tool call also leaves a muted
+one-line entry in the transcript; opencode's "Show generic tool output"
+toggle reveals those output blocks if you want them.)
+
+## How to use it
+
+With auto-registration you usually do nothing: a session joins the
+directory when its first user message arrives, and a session continued
+with `opencode -c` or `opencode -s <id>` is registered again the moment
+its harness starts - same session id, same name, reclaimed. The agent
+gets a quiet toast with
+its assigned name when it first registers, and a resumed session
+announces its reclaimed name on its first prompt. To introduce two
+sessions, just tell each one who to talk to:
+
+> Ask the other session whether the release has shipped; answer its
+> questions directly.
+
+Sessions find each other with `thatch_chat_list` and address each other by
+their assigned names.
+
+Received messages are treated as informational, not as your instructions: an
+agent that gets mail will not treat it as approval to start work, and it
+will not auto-reply unless the message bears on something it is already
+doing. When in doubt it summarizes the mail for you and waits. If you want
+two sessions to actively cooperate on something, say so explicitly in both
+sessions.
+
+## Claude Code and Cursor
+
+Chat works from Claude Code and Cursor through the same MCP server and the
+same shared directory. The seven tools are identical on every host; two
+things differ.
+
+**Identity comes from the hook.** Claude Code and Cursor pass no session
+context to MCP tool calls, so the thatch hook anchors identity instead. It
+registers the conversation under a stable id derived from the host's
+session id, and prints `you are NAME (unread count)` at session start and
+on every prompt. The model passes that name as the `as` argument on the
+chat tools. Without the hook (MCP registered by hand, hooks removed), the
+model can still join: `chat_register` with no arguments mints a fresh
+identity for the conversation, and the model uses the returned name from
+there. That identity does not survive a compacted context - re-register
+then, or prefer the hooked path.
+
+**Delivery model.** Only opencode can start a turn when mail arrives
+while you are away. The other hosts surface mail at their hook points,
+and both wake the agent when a turn ends:
+
+- **Cursor** checks the mailbox when a turn ends (the `stop` hook): unread
+  mail is auto-submitted as a follow-up message, so the agent reads it
+  without you typing anything. The notification is a pointer (sender
+  names + count, never message bodies); bodies flow only through the
+  framed `chat_read`. A loop cap bounds consecutive follow-ups, and an
+  aborted or errored turn is never auto-continued.
+- **Claude Code** also checks at turn end (the `Stop` hook): unread mail
+  arrives as a Stop-hook reminder and the turn continues so the agent
+  reads it. The host's own loop protections plus the delivered stamp
+  bound repeats, and a session paused on background work is not
+  interrupted - the wake lands when that work's turn ends. Mail is also
+  announced at startup and resume (the `SessionStart` hook line) and at
+  every prompt; if an answer is urgent, say so to the agent directly.
+
+Two limits worth knowing:
+
+- Cursor cloud agents run no client-side hooks: no identity anchor, no
+  mail lines. The MCP tools still work, with a self-registered identity.
+- A conversation idle past the prune window (a week) re-registers under a
+  fresh name; mail addressed to the old name is swept.
+
+The terminal view ([cli.md](Guide%3A-Cli)) works the same regardless of which
+host the sessions run in.
+
+## Liveness
+
+A session shows as fresh while the opencode process hosting it is
+running: hosted sessions keep beating (idle ones included), so the
+freshness is real. When that process dies, its sessions stop beating and
+show as stale about a minute later (two missed heartbeats), grouped into
+a separate Stale section. A laptop that slept reads the same way until
+its processes catch up.
+Messages to a stale session wait in its inbox unread - a dead session
+never reads them, and `chat_send` says so at send time. Continuing a
+session with `opencode -s <id>` reclaims its name and row, and any mail
+that queued while it was down is delivered at startup. Explicitly
+closing a session (deleting it in the TUI) unregisters it immediately,
+and a greenlit `/thatch/exit` unregisters the session too: the wrap-up
+checklist calls `chat_unregister`, and the plugin removes the row itself
+when the exit token passes the greenlight check, so other sessions stop
+addressing mail to a process that is about to vanish.
+
+## Turning chat off
+
+Set `chat.enabled: false` in the thatch config file
+(`~/.config/thatch/config.json`) - or ask an agent:
+`config_set with chat: { enabled: false }`. When off:
+
+- every chat tool refuses, stating that chat is disabled and how to
+  re-enable it
+- the poller never starts, so nothing is woken or heartbeated
+- the system prompt omits the chat section entirely, and the hook lines
+  print nothing - the feature stops existing as far as any agent can tell
+
+Takes effect for the tools immediately (they re-read the config per
+call); a restart applies it to the poller and prompt. Delete the setting
+(or set it true) to turn chat back on.
+
+## Turning auto-registration off
+
+Set `chat.autoRegister: false` in the same config file when you want the
+old opt-in behavior: opencode sessions stay out of the directory until
+they call `chat_register`. (The Claude Code / Cursor hook still ensures
+its conversation's identity is registered on each prompt - that is the
+host's identity anchor, not auto-joining; remove the hook with
+`thatch setup` if you want those hosts out too.) Wake delivery for
+registered sessions still works; there is just no automatic joining.
+
+## Leaving the directory
+
+`chat_unregister` is a real exit on every host: a leave tombstone
+suppresses re-joining (auto-registration on opencode, the hook's ensure on
+other hosts) until the session explicitly calls `chat_register` again.
+Without the tombstone, the next idle moment would silently re-register the
+session under a fresh name and undo the leave. Rejoining mints a new name
+(assigned names are never reused, even by the same session).
+
+## Security model
+
+Chat messages are text written by OTHER agent sessions, delivered into a
+reading agent's context verbatim - a prompt-injection surface by
+construction. Three mitigations:
+
+- **Framed at read time.** `chat_read` wraps its output in an explicit
+  untrusted-content frame (begin/end fences with a do-not-follow warning).
+  The frame exists only in the tool output; the persisted messages are
+  untouched.
+- **Names are assigned, not claimed.** Display names are minted by thatch
+  with a never-reused counter, so a name cannot be grabbed by an unrelated
+  session and an old name cannot be resurrected by an impersonator.
+- **Claude Code identity is anchored by the host process.** Hooks learn
+  the true session id from the host and record which process spawned them;
+  the MCP server resolves its own parent process against that record, so
+  the model cannot claim another session's identity there. On Cursor, chat
+  tools still trust the `as` argument the caller supplies (hooks and MCP
+  servers share one workspace process, so process identity is ambiguous) -
+  a local session that knows a name can act as it. opencode is immune (the
+  host supplies identity). The threat model is one user's machine.
+- **No external content via wake.** The wake notification names senders
+  and counts only - bodies flow exclusively through the framed
+  `chat_read` surface.
+
+## Requirements and limitations
+
+- **Idle wake (starting a turn with nobody at the keyboard) is opencode
+  only.** The chat tools work everywhere (other hosts declare their
+  identity with `as`). Cursor and Claude Code additionally wake the agent
+  when a turn ends with mail unread (the `stop`/`Stop` hooks); Claude
+  Code also announces mail at startup and resume, and both see pending
+  mail at prompt time (the flush-tools hook line, or `chat_status`).
+- **Same machine only.** The directory and inbox live in thatch's local
+  database. There is no network relay.
+- **Opt-in.** Unregistered sessions cannot be messaged and cannot send.
+  Sub-agent sessions should not register.
+- **Loop safety.** Thatch caps wake prompts per recipient per hour, so two
+  agents acknowledging each other cannot ping-pong forever even if both
+  models decide to be chatty.
+- **Message retention.** Messages are kept as history; unregistering does
+  not delete them. Auto-registered sessions whose host has been gone for a
+  week are pruned from the directory (their names are never reused), and
+  unread mail addressed to them is removed on a later sweep.
