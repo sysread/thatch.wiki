@@ -46,6 +46,7 @@
 - [[Feature: Prediction Engine]]
 - [[Feature: Qa System]]
 - [[Feature: Overview]]
+- [[Feature: Repo Identity]]
 - [[Feature: Session Lifecycle]]
 - [[Feature: Setup]]
 - [[Feature: Sideband]]

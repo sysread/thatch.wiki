@@ -49,6 +49,7 @@ This wiki mirrors the `docs/` directory of [sysread/thatch](https://github.com/s
 - [[Feature: Prediction Engine]]
 - [[Feature: Qa System]]
 - [[Feature: Overview]]
+- [[Feature: Repo Identity]]
 - [[Feature: Session Lifecycle]]
 - [[Feature: Setup]]
 - [[Feature: Sideband]]
