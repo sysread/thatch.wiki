@@ -43,6 +43,7 @@
 - [[Feature: Multi Host]]
 - [[Feature: Notifications]]
 - [[Feature: Nudge Pipeline]]
+- [[Feature: Opencode Plugin]]
 - [[Feature: Prediction Engine]]
 - [[Feature: Qa System]]
 - [[Feature: Overview]]
