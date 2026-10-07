@@ -49,6 +49,7 @@
 - [[Feature: Overview]]
 - [[Feature: Repo Identity]]
 - [[Feature: Session Lifecycle]]
+- [[Feature: Session Tabs]]
 - [[Feature: Setup]]
 - [[Feature: Sideband]]
 - [[Feature: Watchers]]
