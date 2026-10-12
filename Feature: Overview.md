@@ -23,7 +23,7 @@ system, see [../skills.md](Skills). For non-obvious invariants, see
 | [behavior-engine.md](Feature%3A-Behavior-Engine) | Behavior engine (LLM self-discipline rules, ham/spam, auto-fire) |
 | [hygiene.md](Feature%3A-Hygiene) | Hygiene system (duplicate, stale, orphaned branch signals) |
 | [deduplication.md](Feature%3A-Deduplication) | Deduplication system (find pairs, verdict lifecycle) |
-| [commands.md](Feature%3A-Commands) | Slash commands (on-demand actions from shared prompt cores, wrap-ups, host sync) |
+| [commands.md](Feature%3A-Commands) | Slash commands (on-demand actions: prompt cores and skill couchings, wrap-ups, host sync) |
 | [sideband.md](Feature%3A-Sideband) | Sideband IPC (Unix socket for MCP host hook processes) |
 | [compaction-recovery.md](Feature%3A-Compaction-Recovery) | Compaction recovery (opencode compaction hooks) |
 | [session-lifecycle.md](Feature%3A-Session-Lifecycle) | Session lifecycle management (opencode events, child tracking, wrap-up commands) |
