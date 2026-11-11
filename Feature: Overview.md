@@ -31,6 +31,7 @@ system, see [../skills.md](Skills). For non-obvious invariants, see
 | [cross-session-chat.md](Feature%3A-Cross-Session-Chat) | Cross-session chat (shared SQLite directory and inbox, per-process wake-up delivery) |
 | [notifications.md](Feature%3A-Notifications) | Out-of-band notification (banner + voice) and the user config file |
 | [setup.md](Feature%3A-Setup) | Setup system (markers, checkSetup, auto-refresh, binary resolution) |
+| [doctor.md](Feature%3A-Doctor) | Environment diagnostics (the read-only doctor command and its check engine) |
 | [cli.md](Feature%3A-Cli) | CLI (subcommands, environment variables) |
 | [database.md](Feature%3A-Database) | Database (schema, migrations, WAL) |
 | [qa-system.md](Feature%3A-Qa-System) | QA system (automatable vs live, mise tasks) |

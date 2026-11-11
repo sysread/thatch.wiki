@@ -25,6 +25,7 @@ This README is the overview. Each feature has its own guide:
 - [skills.md](Guide%3A-Skills): structured workflow skills
 - [code-review.md](Guide%3A-Code-Review): multi-agent code review pipeline
 - [setup.md](Guide%3A-Setup): installation and configuration
+- [doctor.md](Guide%3A-Doctor): environment diagnostics (`thatch doctor`)
 - [cli.md](Guide%3A-Cli): command-line tool reference
 
 ## Installation
