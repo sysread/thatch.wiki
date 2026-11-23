@@ -132,36 +132,60 @@ The skills install is unchanged in this regime (Claude Code discovers the
 scope's skills dir the same way); skills are NOT bundled in the generated
 plugin directory.
 
-### The marketplace front door (the repo is the marketplace, the npm package is the plugin)
+### The marketplace front door (the repo is the marketplace AND the plugin source)
 
 The repo itself is a Claude Code plugin marketplace:
 `.claude-plugin/marketplace.json` lists one plugin, `thatch`, whose
-source is the npm package `@jeffober/thatch`. The npm release IS the
-plugin release - one version, one update path. The entry declares no
-version and no components, so the package's own
-`.claude-plugin/plugin.json` (generated at pack time) is the manifest
-and its `version` decides updates.
+source is a GIT branch of this repo - `plugin-release`, pinned by ref in
+the entry (`{source: "github", repo: "sysread/thatch", ref:
+"plugin-release"}`). An install clones that branch instead of fetching
+an npm package, which sidesteps npm 12's refusal of the installer's
+tarball-URL pack (`code EALLOWREMOTE`, anthropics/claude-code#98362) and
+its `npm_config_allow_remote` workaround. The publish workflow's
+`plugin-branch` job regenerates the branch at every tag: it runs
+`scripts/prepack.ts` and commits the generated tree (`.claude-plugin/
+plugin.json`, `hooks/`, slimmed `package.json` + `bun.lock`) with a
+force-push - CI is the branch's only writer. The entry declares no
+version and no component fields, so the branch's generated
+`.claude-plugin/plugin.json` is the manifest and its `version` decides
+what `claude plugin update` displays; the update re-clones the branch
+head and records the commit. The empty component surface is deliberate:
+an entry's component fields merge into the installed plugin.json at
+install (and on a git source an entry declaring components while the
+branch's manifest declares them trips the strict-conflict rule), so the
+Discover view's "Component summary not available for remote plugin" line
+is the honest cost of a minimal entry. `scripts/prepack.ts` fails the
+release build if the entry ever declares a component field.
 
 The package ships a loadable plugin, generated at pack time:
-`scripts/prepack.ts` (npm's prepack lifecycle - runs on `npm pack` and on
-the publish workflow's `npm publish`) calls the SAME generator as setup
+`scripts/prepack.ts` (npm's prepack lifecycle - runs on `npm pack`, on
+the publish workflow's `npm publish`, and in the plugin-branch job)
+calls the SAME generator as setup
 (`writePluginTree` in `src/setup.ts`) with a package-world server entry -
-`bun ${CLAUDE_PLUGIN_ROOT}/bin/thatch mcp --bundled`, the installed
-copy's bin under bun, never a PATH `thatch` or a pack-time project pin.
-`scripts/postpack.ts` removes the generated files from the checkout
-after the tarball is built; the committed `marketplace.json` survives
-every pack.
+`${CLAUDE_PLUGIN_ROOT}/bin/mcp mcp --bundled`, the installed copy's
+launcher script (it prefers the bun runtime the plugin's dependencies
+install and falls back to a bun on PATH), never a PATH `thatch` or a
+pack-time project pin. `scripts/postpack.ts` removes the generated
+files from the checkout after the tarball is built; the committed
+`marketplace.json` survives every pack.
 
 The package also ships a slimmed dependency view (src/packaging.ts):
 Claude Code installs EVERY package a shipped lockfile lists, so the full
 bun.lock would land ~1 GB of node_modules (devDependency trees included)
 in the plugin cache and push the install past its 60-second budget on
 ordinary connections. Prepack rewrites package.json (no devDependencies,
-no scripts) and bun.lock (the runtime closure of package.json's
-dependencies, ~385 MB), saving the originals to `.pack-orig/` for
-postpack to restore. The slimmed artifacts agree with each other, which
-keeps Claude Code from skipping the install as a package/lockfile
-mismatch.
+no scripts; dependencies pinned to the exact versions bun.lock resolves;
+the bun runtime added as an optional dependency - the launcher's
+preferred runtime, ~90 MB for the one platform binary npm installs) and
+generates npm-shrinkwrap.json from that manifest with `npm install
+--package-lock-only`, saving the original to `.pack-orig/` for postpack
+to restore. The npm shrinkwrap ships instead of bun.lock because Claude
+Code's installer prefers bun.lock and refuses the dependency install
+when bun is not on the user's machine (its bun.lock command is `bun
+install --frozen-lockfile --ignore-scripts`) - with the shrinkwrap the
+install is `npm ci --ignore-scripts`, which needs only npm. Manifest and
+lockfile agree by construction, which keeps Claude Code from skipping
+the install as a package/lockfile mismatch.
 
 ### Cursor setup (`setupCursor` in `src/setup.ts`)
 
