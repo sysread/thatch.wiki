@@ -21,6 +21,7 @@ This README is the overview. Each feature has its own guide:
 - [locutus-engine.md](Guide%3A-Locutus-Engine): your drafting voice, applied when the agent writes for you
 - [default-behaviors.md](Guide%3A-Default-Behaviors): what ships automatically
 - [hygiene.md](Guide%3A-Hygiene): store maintenance signals
+- [user-model-bundle.md](Guide%3A-User-Model-Bundle): export/import/inspect the portable user-model bundle
 - [deduplication.md](Guide%3A-Deduplication): duplicate detection and resolution
 - [commands.md](Guide%3A-Commands): `/thatch/*` slash commands (on-demand actions and wrap-ups)
 - [skills.md](Guide%3A-Skills): structured workflow skills

@@ -22,6 +22,7 @@ This wiki mirrors the `docs/` directory of [sysread/thatch](https://github.com/s
 - [[Guide: Overview]]
 - [[Guide: Setup]]
 - [[Guide: Skills]]
+- [[Guide: User Model Bundle]]
 - [[Guide: Watchers]]
 
 ## Developer
@@ -59,5 +60,6 @@ This wiki mirrors the `docs/` directory of [sysread/thatch](https://github.com/s
 - [[Feature: Session Tabs]]
 - [[Feature: Setup]]
 - [[Feature: Sideband]]
+- [[Feature: User Model Bundle]]
 - [[Feature: Watchers]]
 

@@ -361,6 +361,7 @@ Embeddings are raw Float32Array bytes stored as BLOBs. Serialization honors `byt
 - Behavior engine ([behavior-engine.md](Feature%3A-Behavior-Engine)): the behavior tables
 - Cross-session chat ([cross-session-chat.md](Feature%3A-Cross-Session-Chat)): the chat tables, shared across opencode processes
 - Hygiene ([hygiene.md](Feature%3A-Hygiene)): `staleEntryCount` uses `recall_count` and `last_recalled_at`; `branchesInStore` uses the `branch` column; both exclude archived entries
+- User-model bundle ([user-model-bundle.md](Feature%3A-User-Model-Bundle)): the portable `um_*` bundle schema - a separate file, never part of this database's schema
 
 ## Source files
 

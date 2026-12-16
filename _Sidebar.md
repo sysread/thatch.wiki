@@ -19,6 +19,7 @@
 - [[Guide: Overview]]
 - [[Guide: Setup]]
 - [[Guide: Skills]]
+- [[Guide: User Model Bundle]]
 - [[Guide: Watchers]]
 
 **Developer**
@@ -56,5 +57,6 @@
 - [[Feature: Session Tabs]]
 - [[Feature: Setup]]
 - [[Feature: Sideband]]
+- [[Feature: User Model Bundle]]
 - [[Feature: Watchers]]
 
